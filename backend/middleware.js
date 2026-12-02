@@ -26,9 +26,28 @@ function requireAuth(req, res, next) {
 
 // Autenticación simple para el panel de admin: una llave compartida en el header.
 // No es una cuenta de usuario — es solo para ti, el operador.
+//
+// Dónde vive la llave:
+//   1) En la base de datos (settings.adminKey). Se puede cambiar sin tocar
+//      el servidor y no está en el código del repo.
+//   2) En el entorno (ADMIN_KEY). Se usa solo si la base de datos no tiene.
+//
+// La de la base de datos manda, para que la llave nueva surta efecto de
+// inmediato al reiniciar.
+function claveAdmin() {
+  try {
+    const data = load();
+    const deBase = data && data.settings && data.settings.adminKey;
+    if (typeof deBase === 'string' && deBase.trim() !== '') return deBase.trim();
+  } catch (e) {
+    // Si la base de datos no se puede leer, se usa la del entorno.
+  }
+  return process.env.ADMIN_KEY || '';
+}
+
 function requireAdmin(req, res, next) {
   const key = req.headers['x-admin-key'];
-  if (!key || key !== process.env.ADMIN_KEY) {
+  if (!key || key !== claveAdmin()) {
     return res.status(401).json({ error: 'Llave de admin inválida.' });
   }
   next();

@@ -65,7 +65,11 @@ function defaultData() {
       inviteLink: 'https://twa.afxx.mx/?ch=1270002',
       // Cuántos referidos válidos (aprobados por el admin) se necesitan para
       // llenar la barra del Cofre de Referidos en la pantalla de Afiliado.
-      referralsRequired: 10
+      referralsRequired: 10,
+      // Llave del panel de admin. Vacía = se usa la del entorno (ADMIN_KEY).
+      // Si tiene valor, ÉSTE manda: así la llave se puede rotar sin tocar
+      // el servidor, y no vive en el código del repo (que es público).
+      adminKey: ''
     }
   };
 }

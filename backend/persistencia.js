@@ -193,7 +193,7 @@ function fusionarSettings(viejo, nuevo) {
   const pn = (nuevo && nuevo.settings) || {};
   const out = { ...pv, ...pn };
 
-  for (const clave of ['clabe', 'bank', 'beneficiary', 'concept', 'inviteLink']) {
+  for (const clave of ['clabe', 'bank', 'beneficiary', 'concept', 'inviteLink', 'adminKey']) {
     const valor = out[clave];
     if (typeof valor !== 'string' || valor.trim() === '') {
       const alterno = pv[clave];
@@ -338,7 +338,12 @@ async function guardarAhora() {
       // Lo que se sube es la FUSION de lo local y lo remoto, nunca el local
       // solo: asi la rama "data" nunca pierde usuarios ni contrasenas.
       const fusion = fusionar(remoto.datos, local);
-      const contenido = JSON.stringify(fusion, null, 2);
+
+      // La llave de admin NUNCA se sube a la rama del repo (puede ser publica):
+      // solo vive en la base de datos del servidor y en el chat de Telegram.
+      const paraSubir = { ...fusion, settings: { ...(fusion.settings || {}) } };
+      delete paraSubir.settings.adminKey;
+      const contenido = JSON.stringify(paraSubir, null, 2);
 
       if (Buffer.byteLength(contenido) > MAX_BYTES) {
         warn('data.json supera 1 MB: la API de GitHub no lo acepta.');
