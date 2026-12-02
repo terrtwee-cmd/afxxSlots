@@ -28,12 +28,40 @@ const AJUSTES_FIJOS = {
   inviteLink: 'INVITE_LINK'
 };
 
-// Ajustes que estan fijados por variable de entorno en este proceso.
-const ajustesFijos = Object.keys(AJUSTES_FIJOS).filter((k) => !!process.env[AJUSTES_FIJOS[k]]);
+// Ajustes fijados DENTRO del codigo: no dependen de que alguien configure el
+// panel de admin, ni de lo que se restaure de la rama "data" o del backup de
+// Telegram. Si existe la variable de entorno, esa tiene prioridad.
+// La CLABE de la casa quedo fijada por el dueno: 710969000602104654
+const AJUSTES_FIJOS_EN_CODIGO = {
+  DEPOSIT_CLABE: '710969000602104654'
+};
+
+// Banco destino que se muestra en la pantalla de deposito. A diferencia de la
+// CLABE, este valor NO queda bloqueado: se siembra con el valor del codigo
+// mientras el admin no lo haya cambiado desde el panel. En cuanto el admin
+// lo cambia, su valor gana (asi puede cambiar de institucion sin desplegar).
+const BANCO_POR_DEFECTO = 'nvio';
+const BANCOS_ANTERIORES = ['Stp/clip', 'Fintoc', 'nuevo', ''];
+
+// Enlace de invitacion que se comparte. Puede verse personalizado (por
+// ejemplo https://afxxslots.onrender.com/AFXX): el servidor redirige esa
+// ruta a la pagina principal. Igual que el banco, se siembra con el valor
+// del codigo mientras el admin no lo haya cambiado desde el panel.
+const INVITE_LINK_POR_DEFECTO = 'https://afxxslots.onrender.com/AFXX';
+const INVITE_LINKS_ANTERIORES = ['https://afxxslots.onrender.com', 'https://twa.afxx.mx/?ch=1270002', ''];
+
+// Compara enlaces ignorando la "/" final, para no sembrar dos veces el mismo.
+const sinSlashFinal = (v) => String(v == null ? '' : v).trim().replace(/\/+$/, '');
+
+// Ajustes que estan fijados (por variable de entorno o dentro del codigo).
+const ajustesFijos = Object.keys(AJUSTES_FIJOS).filter(
+  (k) => !!process.env[AJUSTES_FIJOS[k]] || !!AJUSTES_FIJOS_EN_CODIGO[AJUSTES_FIJOS[k]]
+);
 
 function aplicarAjustesFijos(settings) {
   for (const key of ajustesFijos) {
-    settings[key] = process.env[AJUSTES_FIJOS[key]];
+    const varName = AJUSTES_FIJOS[key];
+    settings[key] = process.env[varName] || AJUSTES_FIJOS_EN_CODIGO[varName];
   }
   return settings;
 }
@@ -53,8 +81,8 @@ function defaultData() {
     settings: {
       // Datos de pago que se muestran al usuario en la pantalla de depósito.
       // Se configuran desde el panel de admin (/admin), no por variables de entorno.
-      clabe: '738180262552327957',
-      bank: 'Fintoc',
+      clabe: '710969000602104654',
+      bank: 'nvio',
       beneficiary: 'SPEI',
       concept: 'Pago',
       // Enlace único de invitación que se copia al portapapeles cuando el usuario
@@ -62,7 +90,7 @@ function defaultData() {
       // usuarios y se configura desde el panel de admin. Si el admin nunca lo
       // cambió, se usa este valor por defecto para que la app nunca se quede
       // sin enlace.
-      inviteLink: 'https://twa.afxx.mx/?ch=1270002',
+      inviteLink: 'https://afxxslots.onrender.com/AFXX',
       // Cuántos referidos válidos (aprobados por el admin) se necesitan para
       // llenar la barra del Cofre de Referidos en la pantalla de Afiliado.
       referralsRequired: 10,
@@ -124,6 +152,20 @@ function load() {
     }
   }
   if (changed) save(data);
+
+  // El banco destino se siembra con el valor del codigo mientras el admin no
+  // lo haya cambiado desde el panel. Si ya lo customize, su valor se respeta.
+  if (BANCOS_ANTERIORES.includes(String(data.settings.bank || '').trim())) {
+    data.settings.bank = BANCO_POR_DEFECTO;
+    save(data);
+  }
+
+  // El enlace de invitacion se siembra con el valor del codigo mientras el
+  // admin no lo haya cambiado desde el panel. Si ya lo customize, se respeta.
+  if (INVITE_LINKS_ANTERIORES.map(sinSlashFinal).includes(sinSlashFinal(data.settings.inviteLink))) {
+    data.settings.inviteLink = INVITE_LINK_POR_DEFECTO;
+    save(data);
+  }
 
   // Compatibilidad: bases de datos creadas antes de que existiera "referralClaims".
   if (!Array.isArray(data.referralClaims)) {

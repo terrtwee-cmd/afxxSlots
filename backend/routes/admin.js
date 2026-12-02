@@ -37,13 +37,18 @@ router.post('/settings', requireAdmin, (req, res) => {
       : (data.settings.inviteLink || ''),
     referralsRequired: referralsRequired !== undefined && referralsRequired !== null && String(referralsRequired).trim() !== ''
       ? Math.max(1, Number(referralsRequired))
-      : (data.settings.referralsRequired || 10)
+      : (data.settings.referralsRequired || 10),
+    // La llave de admin se conserva: este bloque reemplaza los ajustes de
+    // cobro, no la llave (si se perdiera, el panel se quedaria sin acceso).
+    adminKey: data.settings.adminKey || ''
   };
   save(data);
   // La clabe se sube a la rama "data" en el acto, sin esperar al guardado
   // agrupado: si el servidor se reinicia antes, el dato no se pierde.
   persistencia.guardarAhora();
-  res.json({ settings: data.settings });
+  // La llave de admin no se devuelve (ni siquiera al admin que la conoce).
+  const { adminKey, ...ajustes } = data.settings;
+  res.json({ settings: ajustes });
 });
 
 // ---- Lista de solicitudes de depósito ----

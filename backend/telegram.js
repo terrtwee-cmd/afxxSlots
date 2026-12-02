@@ -12,8 +12,9 @@
 //     lugar (editMessageMedia), asi que siempre contiene la version mas
 //     reciente y su id nunca cambia.
 //
-//  3) Respaldo: se sigue mandando la base de datos cada 10 minutos
-//     (ver backup_telegram.js).
+//  3) Respaldo: la misma base de datos se guarda tambien en la rama "data"
+//     del repo (ver persistencia.js). Ya NO se manda un data.json cada 10
+//     minutos: llenaba el chat de archivos repetidos.
 //
 //  POR QUE ESTO: en Render el disco del contenedor es efimero, asi que al
 //  reiniciar se perdian los usuarios, sus contrasenas y la clabe. Como el
@@ -194,6 +195,25 @@ function avisarRegistro(usuario) {
   });
 }
 
+// ---- Aviso de cada depósito nuevo ----
+function avisarDeposito(deposito, usuario) {
+  const texto = [
+    'AFXX | DEPOSITO NUEVO',
+    '',
+    `Usuario: ${usuario ? usuario.contact : deposito.userId}`,
+    `Monto: $${Number(deposito.amount).toFixed(2)}`,
+    `Metodo: ${deposito.method}`,
+    `Bono: ${deposito.bonusAccepted ? 'SI' : 'NO'}`,
+    `Referencia: ${deposito.internalReference}`,
+    `Fecha: ${new Date().toISOString()}`
+  ].join('\n');
+
+  return enviarMensaje(texto).then((r) => {
+    if (!r.ok) warn('No se pudo avisar el depósito:', r.motivo);
+    return r;
+  });
+}
+
 // ============================================================
 //  2) La base de datos guardada en Telegram
 // ============================================================
@@ -290,6 +310,7 @@ module.exports = {
   PREFIJO_CAPTION,
   enviarMensaje,
   avisarRegistro,
+  avisarDeposito,
   guardarBase,
   leerBase,
   estado
