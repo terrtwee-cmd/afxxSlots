@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { load, save } = require('../db');
 const { requireAuth } = require('../middleware');
 const { publicUser } = require('./auth');
+const telegram = require('../telegram');
 
 const router = express.Router();
 
@@ -42,6 +43,10 @@ router.post('/deposit', requireAuth, (req, res) => {
   };
   data.deposits.push(deposit);
   save(data);
+
+  // Aviso a Telegram: el admin se entera al instante de que hay un depósito
+  // pendiente de revisar. Si Telegram falla, el depósito sigue registrado.
+  telegram.avisarDeposito(deposit, user).catch(() => {});
 
   res.json({
     deposit,

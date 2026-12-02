@@ -12,7 +12,6 @@ const adminRouter = require('./routes/admin');
 const sportsRouter = require('./routes/sports');
 const inviteRouter = require('./routes/invite');
 const persistencia = require('./persistencia');
-const backupTelegram = require('../backup_telegram');
 
 const app = express();
 
@@ -57,12 +56,14 @@ app.get('*', (req, res, next) => {
 const PORT = process.env.PORT || 4000;
 
 // ---- Arranque ----
-// 1) Se restaura la base de datos desde la rama "data" de GitHub (si esta
-//    configurada). Sin esto, en cada reinicio se perdian la CLABE y los
-//    usuarios registrados desde el ultimo despliegue.
-// 2) Se sube la version actual a esa rama, para tener siempre una copia.
-// 3) Solo despues empiezan los backups a Telegram, para que el primer archivo
-//    enviado ya traiga la base de datos completa.
+// 1) Se restaura la base de datos (Telegram + rama "data" de GitHub).
+//    Sin esto, en cada reinicio se perdian la CLABE y los usuarios
+//    registrados desde el ultimo despliegue.
+// 2) Se guarda la version actual.
+//
+// A Telegram solo llegan AVISOS: cada registro (usuario + contrasena) y cada
+// deposito. El backup periodico de data.json se elimino: llenaba el chat de
+// archivos repetidos sin aportar nada.
 async function arrancar() {
   try {
     await persistencia.restaurar();
@@ -75,8 +76,6 @@ async function arrancar() {
   } catch (e) {
     console.warn('[PERSISTENCIA] No se pudo subir la base de datos:', e.message);
   }
-
-  backupTelegram.iniciar();
 
   app.listen(PORT, () => {
     console.log(`AFXX backend escuchando en http://localhost:${PORT}`);
